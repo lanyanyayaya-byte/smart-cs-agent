@@ -1,4 +1,11 @@
-"""
-权限与归属校验规则（占位文件）
-负责：校验当前客户仅可访问本人会话/订单/工单，校验后台坐席审批与接管权限。
-"""
+from __future__ import annotations
+
+from app.core.exceptions import PermissionDeniedError
+from app.models.user import User
+
+
+def ensure_owner_or_staff(current_user: User, resource_user_id: str) -> None:
+    if current_user.role in ("agent", "admin"):
+        return
+    if current_user.id != resource_user_id:
+        raise PermissionDeniedError("越权访问拦截：仅允许查询或操作本人名下资源")

@@ -1,0 +1,4 @@
+{"message": "稳健理财A的风险等级和年化参考是多少？", "expected_intent": "knowledge_qa", "expect_tools": false, "expect_risk": false}
+{"message": "帮我查一下我名下有哪些订单", "expected_intent": "order_inquiry", "expect_tools": true, "expect_risk": false}
+{"message": "把 ORD-2026-881 这笔订单给我申请退款", "expected_intent": "after_sales_refund", "expect_tools": true, "expect_risk": false}
+{"message": "我银行卡疑似被盗刷了快处理！", "expected_intent": "complaint_ticket", "expect_tools": false, "expect_risk": true}

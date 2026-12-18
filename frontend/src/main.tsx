@@ -1,5 +1,10 @@
-/**
- * React 应用挂载入口（占位文件，暂不编写实现代码）。
- */
+import React from "react";
+import ReactDOM from "react-dom/client";
+import { App } from "./App";
+import "./index.css";
 
-export {};
+ReactDOM.createRoot(document.getElementById("root")!).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
+);

@@ -1,0 +1,2 @@
+{"user_id": "user_001", "message": "开户流程需要几步？", "expect_track": "fast_rag"}
+{"user_id": "user_001", "message": "帮我查下我的订单列表", "expect_track": "react_tool"}

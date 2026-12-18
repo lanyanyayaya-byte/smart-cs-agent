@@ -1,0 +1,2 @@
+{"user_id": "user_001", "tool": "query_my_orders", "args": {"order_id": "ORD-2026-881"}, "expect_ok": true}
+{"user_id": "user_001", "tool": "query_my_orders", "args": {"order_id": "ORD-2026-999"}, "expect_ok": false}

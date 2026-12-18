@@ -1,0 +1,4 @@
+{"query": "稳健理财A的起投门槛和冷静期规则是什么？", "expect_cutoff": false, "expected_doc": "wealth_product_faq.md"}
+{"query": "买了一万块的订单5天了可以免手续费退吗？多少金额要人工审批？", "expect_cutoff": false, "expected_doc": "refund_policy.md"}
+{"query": "新用户开户流程和风险测评有效期多久？", "expect_cutoff": false, "expected_doc": "account_opening_guide.md"}
+{"query": "怎么用高压锅炖红烧牛肉最软烂？", "expect_cutoff": true, "expected_doc": null}

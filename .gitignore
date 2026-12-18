@@ -5,14 +5,19 @@ __pycache__/
 venv/
 .pytest_cache/
 .ruff_cache/
+*.egg-info/
 
 # Node / Frontend
 node_modules/
 frontend/dist/
 
-# Env & Local Data
+# Env & Local Data (Never commit real keys or local DB files)
 .env
+**/.env
 *.local
+*.db
+*.db-*
+*.sqlite*
 pgdata/
 backend/evals/results/*.json
 .DS_Store

@@ -1,4 +1,16 @@
-"""
-模拟业务数据初始化脚本（占位文件）
-负责：向本地 PostgreSQL + pgvector 写入演示用测试客户、模拟理财/电商订单、初始售后与产品 FAQ 文档。
-"""
+from __future__ import annotations
+
+import asyncio
+from app.database import AsyncSessionLocal, init_db
+from app.services.seed import seed_database_if_empty
+
+
+async def _main() -> None:
+    await init_db()
+    async with AsyncSessionLocal() as db:
+        seeded = await seed_database_if_empty(db)
+        print("Seed completed (newly seeded):" if seeded else "Database already seeded.")
+
+
+if __name__ == "__main__":
+    asyncio.run(_main())

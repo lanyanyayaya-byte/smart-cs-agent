@@ -1,4 +1,11 @@
-"""
-状态持久化与 HITL 中断恢复（占位文件）
-负责：基于 PostgreSQL 保存 LangGraph Checkpoint 快照，支持高危工具触发 Human-in-the-loop 时挂起工作流，并在后台人工批准/驳回后断点续跑。
-"""
+from __future__ import annotations
+
+from langgraph.checkpoint.memory import MemorySaver
+
+# LangGraph checkpoint saver keyed by thread_id = session_id;
+# durable HITL approval & session state is simultaneously persisted in SQL tables (tickets / ticket_approvals).
+_checkpointer = MemorySaver()
+
+
+def get_checkpointer() -> MemorySaver:
+    return _checkpointer
