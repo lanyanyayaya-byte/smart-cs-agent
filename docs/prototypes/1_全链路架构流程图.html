@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>智能客服系统架构全链路流程图</title>
+  <style>
+    :root {
+      --bg: #fafafa;
+      --content: #f4f4f5;
+      --card: #ffffff;
+      --subtle: #f8fafc;
+      --border: #e4e4e7;
+      --card-border: #eceef2;
+      --fg: #18181b;
+      --muted: #71717a;
+      --primary: #2563eb;
+      --warning: #d97706;
+    }
+    html.dark {
+      --bg: #09090b;
+      --content: #111114;
+      --card: #18181b;
+      --subtle: #121215;
+      --border: #27272a;
+      --card-border: #222226;
+      --fg: #f4f4f5;
+      --muted: #a1a1aa;
+      --primary: #60a5fa;
+      --warning: #fbbf24;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      font-size: 13px;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+    code, .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .app {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    button {
+      font: inherit;
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--fg);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    button:hover { border-color: var(--fg); }
+    button.active {
+      background: var(--fg);
+      color: var(--bg);
+      border-color: var(--fg);
+      font-weight: 500;
+    }
+    button.accent-btn {
+      border-color: var(--primary);
+      color: var(--primary);
+      font-weight: 500;
+    }
+    button.accent-btn:hover {
+      background: var(--primary);
+      color: #ffffff;
+    }
+    .viewport {
+      position: relative;
+      width: 100%;
+      height: calc(100vh - 175px);
+      min-height: 540px;
+      overflow: hidden;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background-color: var(--content);
+      background-image: radial-gradient(var(--border) 1px, transparent 1px);
+      background-size: 24px 24px;
+      cursor: grab;
+      touch-action: none;
+    }
+    .viewport:active { cursor: grabbing; }
+    #world {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1680px;
+      height: 980px;
+      transform-origin: 0 0;
+    }
+    .zone {
+      position: absolute;
+      border-radius: 8px;
+      border: 1px solid var(--card-border);
+      background: color-mix(in srgb, var(--bg) 55%, transparent);
+      pointer-events: none;
+    }
+    .zone-header {
+      padding: 8px 14px;
+      border-bottom: 1px solid var(--card-border);
+      font-size: 11px;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+    .bp-node {
+      position: absolute;
+      border-radius: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 13px 14px;
+      cursor: pointer;
+      transition: border-color 0.16s ease, opacity 0.16s ease, box-shadow 0.16s ease;
+    }
+    .node-tag {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--primary);
+      margin-bottom: 4px;
+    }
+    .node-tag.muted { color: var(--muted); }
+    .node-tag.warn { color: var(--warning); }
+    .node-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--fg);
+    }
+    .node-list {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    .sub-box {
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: var(--subtle);
+      border: 1px solid var(--card-border);
+      margin-top: 6px;
+    }
+    .sub-box-title {
+      color: var(--fg);
+      font-weight: 500;
+      margin-bottom: 2px;
+    }
+    .inspector {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      font-size: 12px;
+    }
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -20; }
+    }
+    .edge-flow {
+      stroke-dasharray: 6 4;
+      animation: dashFlow 0.7s linear infinite;
+    }
+    .toast {
+      font-size: 12px;
+      color: var(--primary);
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- 顶部控制栏：支持切换链路 + 缩放 + 一键复制高清图/下载PNG + 深浅色切换 -->
+    <div class="toolbar">
+      <div class="btn-group" id="filter-bar">
+        <span style="color:var(--muted);font-size:12px;margin-right:4px;">链路聚焦:</span>
+        <button data-mode="all" class="active">全景架构</button>
+        <button data-mode="fast_rag">知识问答链路 (RAG)</button>
+        <button data-mode="react_tool">工具与工单链路 (ReAct + HITL)</button>
+        <button data-mode="infra">模型降级与全链路追踪</button>
+      </div>
+
+      <div class="btn-group">
+        <span id="export-msg" class="toast"></span>
+        <button id="btn-copy-img" class="accent-btn">复制高清图到剪贴板</button>
+        <button id="btn-dl-png" class="accent-btn">下载 PNG 图片</button>
+        <button id="z-out" class="mono">-</button>
+        <span id="z-readout" class="mono" style="width:44px;text-align:center;color:var(--muted);font-size:12px;">100%</span>
+        <button id="z-in" class="mono">+</button>
+        <button id="z-100">1:1</button>
+        <button id="z-fit">适应窗口</button>
+        <button id="btn-theme">深色 / 浅色</button>
+      </div>
+    </div>
+
+    <!-- 主画布 -->
+    <div id="viewport" class="viewport">
+      <div id="world">
+        <div class="zone" style="left:24px;top:20px;width:268px;height:936px;">
+          <div class="zone-header mono">ZONE A / 交互与管理层 (三视图)</div>
+        </div>
+        <div class="zone" style="left:312px;top:20px;width:956px;height:936px;">
+          <div class="zone-header mono">ZONE B / 核心编排链路 (上下文工程 · 路由 · 混合RAG · ReAct工具执行 · 自检闭环)</div>
+        </div>
+        <div class="zone" style="left:1288px;top:20px;width:368px;height:936px;">
+          <div class="zone-header mono">ZONE C / 全局底座 (模型降级 · 全链路追踪)</div>
+        </div>
+
+        <svg id="svg-edges" width="1680" height="980" style="position:absolute;inset:0;pointer-events:none;">
+          <defs>
+            <marker id="m-base" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--muted)" />
+            </marker>
+            <marker id="m-pri" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--primary)" />
+            </marker>
+            <marker id="m-warn" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--warning)" />
+            </marker>
+          </defs>
+          <g id="edge-container"></g>
+        </svg>
+
+        <!-- ZONE A -->
+        <div id="n-fe" data-id="fe" class="bp-node" style="left:42px;top:68px;width:232px;">
+          <div class="node-tag muted mono"><span>VIEW 01</span><span>CLIENT</span></div>
+          <div class="node-title">前端（客户工作区）</div>
+          <div class="node-list">
+            <div>· 多轮对话与结构化卡片渲染</div>
+            <div>· 自助查询个人订单 / 工单进度</div>
+            <div>· 常见知识 FAQ 快捷检索</div>
+          </div>
+        </div>
+
+        <div id="n-be" data-id="be" class="bp-node" style="left:42px;top:380px;width:232px;">
+          <div class="node-tag muted mono"><span>VIEW 02</span><span>BACK-OFFICE</span></div>
+          <div class="node-title">后台（运营与坐席台）</div>
+          <div class="node-list">
+            <div>· 投诉 / 退款工单流转处理</div>
+            <div>· 敏感会话人工接管与直接回复</div>
+            <div>· Human-in-the-loop 高危操作检验</div>
+            <div>· RAG 文档、系统指令、长期记忆增删改</div>
+          </div>
+        </div>
+
+        <div id="n-mon" data-id="mon" class="bp-node" style="left:42px;top:730px;width:232px;">
+          <div class="node-tag muted mono"><span>VIEW 03</span><span>OBSERVABILITY</span></div>
+          <div class="node-title">监控（链路与模型状态）</div>
+          <div class="node-list">
+            <div>· 单次请求 Span 级耗时瀑布流</div>
+            <div>· 模型熔断 / 降级切换实时审计</div>
+            <div>· RAG 召回分数与阈值截断率统计</div>
+          </div>
+        </div>
+
+        <!-- ZONE B -->
+        <div id="n-ctx_pre" data-id="ctx_pre" class="bp-node" style="left:342px;top:68px;width:280px;">
+          <div class="node-tag mono"><span>STEP 01</span><span>PRE-CONTEXT</span></div>
+          <div class="node-title">前置轻量上下文构建</div>
+          <div class="node-list">
+            <div>· 短期记忆：滑动窗口（近 N 轮对话）</div>
+            <div>· 自动压缩：超长历史增量摘要</div>
+            <div>· 会话绑定：注入可信登录态 <code>user_id</code></div>
+          </div>
+        </div>
+
+        <div id="n-router" data-id="router" class="bp-node" style="left:672px;top:68px;width:280px;">
+          <div class="node-tag mono"><span>STEP 02</span><span>STRUCTURED ROUTER</span></div>
+          <div class="node-title">意图识别与路由（结构化输出）</div>
+          <div class="node-list">
+            <div>· 结合短期记忆完成指代消解</div>
+            <div>· 输出：<code>意图分类 / 是否需工具 / 敏感标记</code></div>
+            <div>· 分流：敏感转人工 / 纯知识RAG / ReAct工具</div>
+          </div>
+        </div>
+
+        <div id="n-sensitive" data-id="sensitive" class="bp-node" style="left:1002px;top:68px;width:238px;">
+          <div class="node-tag warn mono"><span>GUARD</span><span>HANDOFF</span></div>
+          <div class="node-title">敏感信息 / 高危诉求分流</div>
+          <div class="node-list">
+            <div>拦截敏感或极端情绪请求，切换会话为人工接管态并推入后台队列。</div>
+          </div>
+        </div>
+
+        <div id="n-ctx_post" data-id="ctx_post" class="bp-node" style="left:506px;top:235px;width:340px;">
+          <div class="node-tag mono"><span>STEP 03</span><span>INTENT-SCOPED CONTEXT</span></div>
+          <div class="node-title">后置业务上下文组装（意图驱动）</div>
+          <div class="node-list">
+            <div>· 系统指令：按意图挂载对应领域 System Prompt</div>
+            <div>· 长期记忆读取：检索该用户相关的画像与历史事实</div>
+            <div>· 动态工具筛选：仅挂载当前意图所需的工具 Schema</div>
+          </div>
+        </div>
+
+        <div id="n-rag" data-id="rag" class="bp-node" style="left:878px;top:395px;width:362px;">
+          <div class="node-tag mono"><span>STEP 04A</span><span>HYBRID RAG PIPELINE</span></div>
+          <div class="node-title">混合检索与阈值截断（无需工具分支）</div>
+          <div class="node-list">
+            <div>1. 问题重写：口语化输入改写为规范检索式</div>
+            <div>2. 双路召回：向量语义检索 + 关键词 BM25 检索</div>
+            <div>3. RRF 重排：倒数秩融合 + 相关性重排序</div>
+            <div>4. 分数阈值：无有效检索则不上传模型，防幻觉拒答/转人工</div>
+          </div>
+        </div>
+
+        <div id="n-react" data-id="react" class="bp-node" style="left:342px;top:395px;width:242px;">
+          <div class="node-tag mono"><span>STEP 04B</span><span>REACT LOOP</span></div>
+          <div class="node-title">ReAct 工具规划与调用</div>
+          <div class="node-list">
+            <div>· 多步思考 → 选择工具 → 观察结果</div>
+            <div>· 处理查订单、投诉退款建工单、以及“查单+查规章”复合任务</div>
+          </div>
+        </div>
+
+        <div id="n-executor" data-id="executor" class="bp-node" style="left:616px;top:395px;width:234px;">
+          <div class="node-tag mono"><span>STEP 05</span><span>TOOL EXECUTOR</span></div>
+          <div class="node-title">工具统一执行件</div>
+          <div class="node-list">
+            <div>· 格式校验与统一结构化输出</div>
+            <div>· 安全控制（强注入 <code>user_id</code> 防越权）</div>
+            <div>· 超时控制、退避重试与幂等防重保护</div>
+            <div>· Human-in-the-loop 高危挂起待后台检验</div>
+            <div>· 动态加载 / MCP 协议 / RAG检索工具</div>
+          </div>
+        </div>
+
+        <div id="n-judge" data-id="judge" class="bp-node" style="left:342px;top:630px;width:320px;">
+          <div class="node-tag mono"><span>STEP 06</span><span>RESULT EVALUATOR</span></div>
+          <div class="node-title">对结果进行判断（质量与合规自检）</div>
+          <div class="node-list">
+            <div>· 校验事实完整性、隐私脱敏与业务合规</div>
+            <div>· 不通过：打回 ReAct 重试（设 <code>max_retries=3</code>，超限转人工）</div>
+            <div>· 通过：放行至最终回复输出</div>
+          </div>
+        </div>
+
+        <div id="n-reply" data-id="reply" class="bp-node" style="left:760px;top:638px;width:320px;">
+          <div class="node-tag mono"><span>STEP 07</span><span>RESPONSE DELIVERY</span></div>
+          <div class="node-title">生成最终回复与业务卡片</div>
+          <div class="node-list">
+            <div>汇总有效知识回答或工具执行结果，向前端流式输出文本及结构化订单/工单状态卡片。</div>
+          </div>
+        </div>
+
+        <div id="n-async_mem" data-id="async_mem" class="bp-node" style="left:506px;top:812px;width:574px;">
+          <div class="node-tag muted mono"><span>STEP 08</span><span>ASYNC MEMORY &amp; PERSISTENCE (NON-BLOCKING)</span></div>
+          <div class="node-title">异步持久化与长期记忆提取管线</div>
+          <div class="node-list">
+            <div>回复发出后异步执行：1) 短期记忆持久化与滑动窗口摘要更新；2) 大模型提取用户新画像/事实 → 后端执行长期记忆的保存、更改或删除（后台可人工维护）。</div>
+          </div>
+        </div>
+
+        <!-- ZONE C -->
+        <div id="n-gateway" data-id="gateway" class="bp-node" style="left:1308px;top:68px;width:328px;">
+          <div class="node-tag mono"><span>INFRA 01</span><span>MODEL GATEWAY &amp; FALLBACK</span></div>
+          <div class="node-title">模型分级路由与三级熔断降级</div>
+          <div class="node-list">
+            <div class="sub-box">
+              <div class="sub-box-title">按节点职责分级调用</div>
+              <div>· 小快模型：路由 / 问题重写 / 摘要压缩 / 记忆提取</div>
+              <div>· 主力模型：ReAct 工具推理 / 结果判断 / 复杂生成</div>
+            </div>
+            <div class="sub-box">
+              <div class="sub-box-title">异常自动降级链（含熔断器）</div>
+              <div>Tier-1 主模型 (超时 / 429 / 5xx / JSON失败)</div>
+              <div>→ Tier-2 异构厂商备用模型（连续失败开启60s熔断）</div>
+              <div>→ Tier-3 静态 FAQ / 自动建待回访工单兜底</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="n-tracing" data-id="tracing" class="bp-node" style="left:1308px;top:475px;width:328px;">
+          <div class="node-tag mono"><span>INFRA 02</span><span>FULL-LINK TRACING</span></div>
+          <div class="node-title">全链路追踪采集器 (Trace &amp; Span)</div>
+          <div class="node-list">
+            <div>全局唯一 <code>trace_id</code> 贯穿 STEP 01 - 08：</div>
+            <div>· 记录各节点耗时、首字延迟 (TTFT) 与 Token 明细</div>
+            <div>· 记录模型实际路由层级与 Fallback 降级原因</div>
+            <div>· 记录混合检索向量分、BM25分、RRF分与阈值截断</div>
+            <div>· 记录工具出入参、重试次数、越权校验及 HITL 耗时</div>
+            <div style="margin-top:6px;color:var(--fg);font-weight:500;">→ 落库驱动左侧【监控】视图，兼容 OTLP 导出</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 底部检查器 -->
+    <div class="inspector">
+      <div style="min-width:220px;">
+        <div id="spec-code" class="mono" style="color:var(--primary);font-size:11px;"></div>
+        <div id="spec-title" style="font-weight:600;font-size:13.5px;margin-top:2px;"></div>
+      </div>
+      <div id="spec-body" style="flex:1;min-width:260px;color:var(--muted);line-height:1.6;"></div>
+      <button id="btn-focus">聚焦此节点</button>
+    </div>
+  </div>
+
+  <script>
+    const SPECS = {
+      fe: { code: "VIEW 01 / CLIENT", title: "前端（客户工作区）", body: "左侧管理多轮对话并集成个人订单/工单查询；右侧流式展示回答与结构化业务卡片，并提供知识查询入口。" },
+      be: { code: "VIEW 02 / BACK-OFFICE", title: "后台（运营与坐席工作台）", body: "承接投诉/退款工单处理、敏感会话人工接管、高危工具 Human-in-the-loop 检验审批，以及左下角切换 RAG 文档、系统指令与长期记忆增删改。" },
+      mon: { code: "VIEW 03 / OBSERVABILITY", title: "监控（全链路追踪与降级面板）", body: "直接消费全链路追踪采集器的 Span 数据，可视化展示每次请求的节点瀑布流、RAG 阈值命中率与模型熔断降级轨迹。" },
+      ctx_pre: { code: "STEP 01 / PRE-CONTEXT", title: "前置轻量上下文构建（意图识别前）", body: "仅组装滑动窗口短期记忆、历史自动压缩摘要与服务端登录态 user_id，以最低 Token 开销支撑下一步的多轮指代消解与精准路由。" },
+      router: { code: "STEP 02 / STRUCTURED ROUTER", title: "意图识别与路由（结构化输出）", body: "输出标准化 JSON（意图类型、重写问题、工具需求标记、敏感风险等级），将请求分流至敏感人工通道、固定 RAG 快车道或 ReAct 工具通道。" },
+      sensitive: { code: "GUARD / HANDOFF", title: "敏感信息前置分流", body: "在调用业务工具前拦截高危敏感诉求或极端投诉情绪，直接将会话推入后台人工队列。" },
+      ctx_post: { code: "STEP 03 / INTENT-SCOPED CONTEXT", title: "后置业务上下文组装（意图识别后）", body: "明确具体业务意图后，再按需加载专项系统指令、检索相关长期用户记忆、动态筛选并挂载该意图所需的工具集。" },
+      rag: { code: "STEP 04A / HYBRID RAG", title: "混合 RAG 检索流水线", body: "问题重写 → 向量+关键词双路召回 → RRF 融合重排 → 分数阈值门控。低于阈值时不向模型注入无效片段，直接触发防幻觉拒答或引导人工。" },
+      react: { code: "STEP 04B / REACT LOOP", title: "ReAct 工具循环推理", body: "处理需要查单、建工单或跨源核验的复杂任务。RAG 检索也被封装为标准工具，复合问题（如先查订单天数再核对退款规则）在此处统一闭环。" },
+      executor: { code: "STEP 05 / TOOL EXECUTOR", title: "工具统一执行件（含超时重试与幂等）", body: "所有本地工具与 MCP 工具的唯一网关：统一 Schema 校验、服务端强注入 user_id 防越权、网络抖动指数退避重试与写操作幂等键保护、高风险动作触发 HITL 挂起。" },
+      judge: { code: "STEP 06 / RESULT EVALUATOR", title: "结果完整性与合规判断", body: "对工具执行后的拟回复结果做质量与合规校验；不通过则带修正建议打回 ReAct（上限 3 次，超限自动建单转人工）。" },
+      reply: { code: "STEP 07 / RESPONSE DELIVERY", title: "生成最终回复", body: "统一输出流式文本与结构化业务卡片（订单详情卡、工单受理卡、人工审批状态卡），并触发异步后置管线。" },
+      async_mem: { code: "STEP 08 / ASYNC PIPELINE", title: "异步短期持久化与长期记忆提取", body: "脱离主响应链路异步执行：持久化短期对话并检查是否需压缩摘要；由大模型提炼用户新事实/偏好，对后端长期记忆库执行保存、更新或删除。" },
+      gateway: { code: "INFRA 01 / MODEL GATEWAY", title: "模型分级路由与三级熔断降级", body: "所有 LLM 节点的统一底座：按节点复杂度做大小模型混用；遇超时、429 限流、5xx 或结构化解析失败自动降级至异构备模型，配合熔断器保障高可用。" },
+      tracing: { code: "INFRA 02 / FULL-LINK TRACING", title: "全链路追踪采集器", body: "以 AOP 切面方式自动包裹 01-08 各节点与模型网关，落库结构化 Span 数据以驱动前端【监控】Tab，同时支持 OpenTelemetry 协议导出。" }
+    };
+
+    const EDGES = [
+      { from: "fe", f: "right", to: "ctx_pre", t: "left", modes: ["all", "fast_rag", "react_tool"] },
+      { from: "ctx_pre", f: "right", to: "router", t: "left", pri: true, modes: ["all", "fast_rag", "react_tool"] },
+      { from: "router", f: "right", to: "sensitive", t: "left", warn: true, modes: ["all"] },
+      { from: "sensitive", f: "bottom", to: "be", t: "right-top", dashed: true, warn: true, modes: ["all"] },
+      { from: "router", f: "bottom", to: "ctx_post", t: "top", pri: true, modes: ["all", "fast_rag", "react_tool"] },
+      { from: "be", f: "right", to: "ctx_post", t: "left", dashed: true, modes: ["all"] },
+      { from: "ctx_post", f: "bottom-right", to: "rag", t: "top", pri: true, modes: ["all", "fast_rag"] },
+      { from: "ctx_post", f: "bottom-left", to: "react", t: "top", pri: true, modes: ["all", "react_tool"] },
+      { from: "react", f: "right", to: "executor", t: "left", pri: true, modes: ["all", "react_tool"] },
+      { from: "executor", f: "left-bot", to: "react", t: "right-bot", dashed: true, modes: ["all", "react_tool"] },
+      { from: "executor", f: "bottom", to: "be", t: "right-bot", dashed: true, warn: true, modes: ["all", "react_tool"] },
+      { from: "react", f: "bottom", to: "judge", t: "top", pri: true, modes: ["all", "react_tool"] },
+      { from: "judge", f: "left", to: "react", t: "left-bot", dashed: true, warn: true, modes: ["all", "react_tool"] },
+      { from: "judge", f: "right", to: "reply", t: "left", pri: true, modes: ["all", "react_tool"] },
+      { from: "rag", f: "bottom", to: "reply", t: "top-right", pri: true, modes: ["all", "fast_rag"] },
+      { from: "reply", f: "bottom", to: "async_mem", t: "top", dashed: true, modes: ["all", "fast_rag", "react_tool"] },
+      { from: "reply", f: "left-bot", to: "fe", t: "right-bot", dashed: true, modes: ["all"] },
+      { from: "gateway", f: "left", to: "router", t: "right-bot", dashed: true, pri: true, modes: ["infra"] },
+      { from: "gateway", f: "left", to: "react", t: "top-right", dashed: true, pri: true, modes: ["infra"] },
+      { from: "gateway", f: "left", to: "rag", t: "right-top", dashed: true, pri: true, modes: ["infra"] },
+      { from: "tracing", f: "left", to: "reply", t: "right", dashed: true, pri: true, modes: ["all", "infra"] },
+      { from: "tracing", f: "bottom", to: "mon", t: "right", dashed: true, pri: true, modes: ["all", "infra"] }
+    ];
+
+    const MODE_NODES = {
+      all: null,
+      fast_rag: ["fe", "ctx_pre", "router", "ctx_post", "rag", "reply", "async_mem"],
+      react_tool: ["fe", "be", "ctx_pre", "router", "ctx_post", "react", "executor", "judge", "reply", "async_mem"],
+      infra: ["mon", "router", "rag", "react", "judge", "reply", "gateway", "tracing"]
+    };
+
+    const viewport = document.getElementById("viewport");
+    const world = document.getElementById("world");
+    const edgeContainer = document.getElementById("edge-container");
+
+    let scale = 1, panX = 0, panY = 0;
+    let mode = "all";
+    let selected = "executor";
+
+    function pt(id, side) {
+      const el = document.getElementById("n-" + id);
+      const x = el.offsetLeft, y = el.offsetTop, w = el.offsetWidth, h = el.offsetHeight;
+      switch (side) {
+        case "left": return { x, y: y + h * 0.5 };
+        case "left-bot": return { x, y: y + h * 0.76 };
+        case "right": return { x: x + w, y: y + h * 0.5 };
+        case "right-top": return { x: x + w, y: y + h * 0.25 };
+        case "right-bot": return { x: x + w, y: y + h * 0.76 };
+        case "top": return { x: x + w * 0.5, y };
+        case "top-right": return { x: x + w * 0.75, y };
+        case "bottom": return { x: x + w * 0.5, y: y + h };
+        case "bottom-left": return { x: x + w * 0.28, y: y + h };
+        case "bottom-right": return { x: x + w * 0.72, y: y + h };
+        default: return { x: x + w * 0.5, y: y + h * 0.5 };
+      }
+    }
+
+    function getControlPoints(a, b, f, t) {
+      if (f === "left" && t === "left-bot") {
+        return { type: "cubic", c1x: a.x - 52, c1y: a.y, c2x: b.x - 52, c2y: b.y };
+      }
+      if (f === "bottom" && t === "right") {
+        return { type: "ortho", mx: a.x, my: b.y };
+      }
+      const isV = (f.startsWith("top") || f.startsWith("bottom")) && (t.startsWith("top") || t.startsWith("bottom"));
+      if (isV) {
+        const my = (a.y + b.y) / 2;
+        return { type: "cubic", c1x: a.x, c1y: my, c2x: b.x, c2y: my };
+      }
+      const dx = Math.max(36, Math.abs(b.x - a.x) * 0.42);
+      const d1 = f.startsWith("left") ? -dx : dx;
+      const d2 = t.startsWith("right") ? dx : -dx;
+      return { type: "cubic", c1x: a.x + d1, c1y: a.y, c2x: b.x + d2, c2y: b.y };
+    }
+
+    function pathD(a, b, f, t) {
+      const cp = getControlPoints(a, b, f, t);
+      if (cp.type === "ortho") return `M ${a.x} ${a.y} L ${cp.mx} ${cp.my} L ${b.x} ${b.y}`;
+      return `M ${a.x} ${a.y} C ${cp.c1x} ${cp.c1y}, ${cp.c2x} ${cp.c2y}, ${b.x} ${b.y}`;
+    }
+
+    function render() {
+      document.querySelectorAll("#filter-bar button").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.mode === mode);
+      });
+
+      const activeSet = MODE_NODES[mode];
+      document.querySelectorAll(".bp-node").forEach(el => {
+        const id = el.dataset.id;
+        const vis = !activeSet || activeSet.includes(id);
+        const isSel = id === selected;
+        el.style.opacity = (vis || isSel) ? "1" : "0.24";
+        el.style.borderColor = isSel ? "var(--primary)" : "var(--border)";
+        el.style.boxShadow = isSel ? "0 0 0 1px var(--primary)" : "none";
+      });
+
+      edgeContainer.innerHTML = EDGES.filter(e => mode === "all" ? e.modes.includes("all") : e.modes.includes(mode) || e.modes.includes("all")).map(e => {
+        const active = e.modes.includes(mode);
+        const p1 = pt(e.from, e.f), p2 = pt(e.to, e.t);
+        const d = pathD(p1, p2, e.f, e.t);
+        let stroke = "var(--muted)", mk = "url(#m-base)";
+        if (e.warn) { stroke = "var(--warning)"; mk = "url(#m-warn)"; }
+        else if (e.pri && mode !== "all" && active) { stroke = "var(--primary)"; mk = "url(#m-pri)"; }
+
+        const anim = (mode !== "all" && active) ? "edge-flow" : "";
+        const dash = (e.dashed && !anim) ? `stroke-dasharray="4 4"` : "";
+        const op = mode === "all" ? (e.dashed ? 0.55 : 0.8) : (active ? 0.95 : 0.12);
+        return `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${active && mode !== 'all' ? 1.8 : 1.25}" opacity="${op}" ${dash} marker-end="${mk}" class="${anim}" />`;
+      }).join("");
+
+      const s = SPECS[selected];
+      document.getElementById("spec-code").textContent = s.code;
+      document.getElementById("spec-title").textContent = s.title;
+      document.getElementById("spec-body").textContent = s.body;
+    }
+
+    function applyTf() {
+      world.style.transform = `translate3d(${panX}px, ${panY}px, 0) scale(${scale})`;
+      document.getElementById("z-readout").textContent = Math.round(scale * 100) + "%";
+    }
+
+    function fitAll() {
+      const vw = viewport.clientWidth, vh = viewport.clientHeight;
+      scale = Math.max(0.35, Math.min(1.15, Math.min(vw / 1680, vh / 980) * 0.96));
+      panX = (vw - 1680 * scale) / 2;
+      panY = (vh - 980 * scale) / 2;
+      applyTf();
+    }
+
+    function focusNode(id, target = 1.05) {
+      const el = document.getElementById("n-" + id);
+      if (!el) return;
+      scale = target;
+      panX = viewport.clientWidth / 2 - (el.offsetLeft + el.offsetWidth / 2) * scale;
+      panY = viewport.clientHeight / 2 - (el.offsetTop + el.offsetHeight / 2) * scale;
+      applyTf();
+    }
+
+    function zoomAt(factor, cx, cy) {
+      const r = viewport.getBoundingClientRect();
+      const mx = cx - r.left, my = cy - r.top;
+      const prev = scale;
+      scale = Math.max(0.35, Math.min(2.2, scale * factor));
+      panX = mx - (mx - panX) * (scale / prev);
+      panY = my - (my - panY) * (scale / prev);
+      applyTf();
+    }
+
+    // 导出 2x 高清 Canvas 图像（离线纯原生绘制，零跨域污染，支持一键复制到剪贴板与下载 PNG）
+    function renderToCanvas() {
+      const W = 1680, H = 980, DPR = 2;
+      const cvs = document.createElement("canvas");
+      cvs.width = W * DPR;
+      cvs.height = H * DPR;
+      const ctx = cvs.getContext("2d");
+      ctx.scale(DPR, DPR);
+
+      const cs = getComputedStyle(document.documentElement);
+      const col = name => cs.getPropertyValue(name).trim();
+
+      ctx.fillStyle = col("--content");
+      ctx.fillRect(0, 0, W, H);
+
+      function roundRect(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, r);
+      }
+
+      // 绘制三泳道
+      document.querySelectorAll(".zone").forEach(z => {
+        const x = z.offsetLeft, y = z.offsetTop, w = z.offsetWidth, h = z.offsetHeight;
+        roundRect(x, y, w, h, 8);
+        ctx.fillStyle = col("--bg");
+        ctx.globalAlpha = 0.55;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = col("--card-border");
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(x, y + 32);
+        ctx.lineTo(x + w, y + 32);
+        ctx.stroke();
+
+        ctx.fillStyle = col("--muted");
+        ctx.font = "11px ui-monospace, Menlo, monospace";
+        ctx.fillText(z.querySelector(".zone-header").textContent.trim(), x + 14, y + 20);
+      });
+
+      // 绘制连线与箭头
+      EDGES.filter(e => e.modes.includes("all")).forEach(e => {
+        const a = pt(e.from, e.f), b = pt(e.to, e.t);
+        const cp = getControlPoints(a, b, e.f, e.t);
+        ctx.save();
+        ctx.strokeStyle = e.warn ? col("--warning") : col("--muted");
+        ctx.fillStyle = ctx.strokeStyle;
+        ctx.lineWidth = 1.4;
+        ctx.globalAlpha = e.dashed ? 0.6 : 0.85;
+        if (e.dashed) ctx.setLineDash([5, 4]);
+
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        let angle = 0;
+        if (cp.type === "ortho") {
+          ctx.lineTo(cp.mx, cp.my);
+          ctx.lineTo(b.x, b.y);
+          angle = Math.atan2(b.y - cp.my, b.x - cp.mx);
+        } else {
+          ctx.bezierCurveTo(cp.c1x, cp.c1y, cp.c2x, cp.c2y, b.x, b.y);
+          angle = Math.atan2(b.y - cp.c2y, b.x - cp.c2x);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // 箭头
+        ctx.translate(b.x, b.y);
+        ctx.rotate(angle);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(-8, -3.5);
+        ctx.lineTo(-8, 3.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // 绘制所有节点卡片及文字
+      function wrapText(text, x, y, maxW, lineH) {
+        let line = "";
+        for (const ch of text) {
+          const test = line + ch;
+          if (ctx.measureText(test).width > maxW && line) {
+            ctx.fillText(line, x, y);
+            line = ch;
+            y += lineH;
+          } else {
+            line = test;
+          }
+        }
+        if (line) { ctx.fillText(line, x, y); y += lineH; }
+        return y;
+      }
+
+      document.querySelectorAll(".bp-node").forEach(el => {
+        const x = el.offsetLeft, y = el.offsetTop, w = el.offsetWidth, h = el.offsetHeight;
+        roundRect(x, y, w, h, 8);
+        ctx.fillStyle = col("--card");
+        ctx.fill();
+        ctx.strokeStyle = col("--border");
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        const tagSpans = el.querySelectorAll(".node-tag span");
+        const tagEl = el.querySelector(".node-tag");
+        ctx.font = "11px ui-monospace, Menlo, monospace";
+        ctx.fillStyle = tagEl.classList.contains("warn") ? col("--warning") : (tagEl.classList.contains("muted") ? col("--muted") : col("--primary"));
+        if (tagSpans[0]) ctx.fillText(tagSpans[0].textContent, x + 14, y + 22);
+        if (tagSpans[1]) {
+          const rw = ctx.measureText(tagSpans[1].textContent).width;
+          ctx.fillText(tagSpans[1].textContent, x + w - 14 - rw, y + 22);
+        }
+
+        ctx.font = "600 13.5px -apple-system, PingFang SC, sans-serif";
+        ctx.fillStyle = col("--fg");
+        ctx.fillText(el.querySelector(".node-title").textContent.trim(), x + 14, y + 43);
+
+        let cy = y + 63;
+        ctx.font = "12px -apple-system, PingFang SC, sans-serif";
+        ctx.fillStyle = col("--muted");
+        const listEl = el.querySelector(".node-list");
+        Array.from(listEl.children).forEach(item => {
+          if (item.classList.contains("sub-box")) {
+            cy += 4;
+            Array.from(item.children).forEach((sub, idx) => {
+              ctx.fillStyle = idx === 0 ? col("--fg") : col("--muted");
+              cy = wrapText(sub.textContent.trim(), x + 18, cy, w - 36, 18);
+            });
+            cy += 4;
+          } else {
+            ctx.fillStyle = item.style.color ? col("--fg") : col("--muted");
+            cy = wrapText(item.textContent.trim(), x + 14, cy, w - 28, 19);
+          }
+        });
+      });
+
+      return cvs;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("export-msg");
+      el.textContent = msg;
+      setTimeout(() => { el.textContent = ""; }, 3000);
+    }
+
+    document.getElementById("btn-dl-png").onclick = () => {
+      const cvs = renderToCanvas();
+      const link = document.createElement("a");
+      link.download = "智能客服全链路架构图.png";
+      link.href = cvs.toDataURL("image/png");
+      link.click();
+      showToast("已下载高清 PNG");
+    };
+
+    document.getElementById("btn-copy-img").onclick = () => {
+      const cvs = renderToCanvas();
+      cvs.toBlob(async blob => {
+        try {
+          await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+          showToast("已复制到剪贴板，可直接粘贴到飞书/微信/文档");
+        } catch (err) {
+          showToast("当前浏览器限制剪贴板，请点右侧“下载 PNG 图片”");
+        }
+      }, "image/png");
+    };
+
+    document.getElementById("btn-theme").onclick = () => {
+      document.documentElement.classList.toggle("dark");
+    };
+
+    let down = false, moved = false, sx = 0, sy = 0, ox = 0, oy = 0, hitNode = null;
+    viewport.addEventListener("pointerdown", e => {
+      down = true; moved = false; sx = e.clientX; sy = e.clientY; ox = panX; oy = panY;
+      hitNode = e.target.closest(".bp-node");
+      viewport.setPointerCapture(e.pointerId);
+    });
+    viewport.addEventListener("pointermove", e => {
+      if (!down) return;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (Math.abs(dx) > 4 || Math.abs(dy) > 4) moved = true;
+      if (moved) { panX = ox + dx; panY = oy + dy; applyTf(); }
+    });
+    viewport.addEventListener("pointerup", e => {
+      if (!down) return;
+      down = false;
+      viewport.releasePointerCapture(e.pointerId);
+      if (!moved && hitNode) { selected = hitNode.dataset.id; render(); }
+      hitNode = null;
+    });
+    viewport.addEventListener("wheel", e => {
+      e.preventDefault();
+      zoomAt(e.deltaY < 0 ? 1.1 : 0.9, e.clientX, e.clientY);
+    }, { passive: false });
+
+    document.getElementById("z-in").onclick = () => { const r = viewport.getBoundingClientRect(); zoomAt(1.2, r.left + r.width/2, r.top + r.height/2); };
+    document.getElementById("z-out").onclick = () => { const r = viewport.getBoundingClientRect(); zoomAt(0.83, r.left + r.width/2, r.top + r.height/2); };
+    document.getElementById("z-100").onclick = () => focusNode(selected, 1.0);
+    document.getElementById("z-fit").onclick = fitAll;
+    document.getElementById("btn-focus").onclick = () => focusNode(selected, 1.1);
+
+    document.querySelectorAll("#filter-bar button").forEach(b => {
+      b.onclick = () => {
+        mode = b.dataset.mode;
+        if (mode === "fast_rag") selected = "rag";
+        if (mode === "react_tool") selected = "executor";
+        if (mode === "infra") selected = "gateway";
+        render();
+      };
+    });
+
+    window.addEventListener("resize", fitAll);
+    render();
+    requestAnimationFrame(fitAll);
+  </script>
+</body>
+</html>

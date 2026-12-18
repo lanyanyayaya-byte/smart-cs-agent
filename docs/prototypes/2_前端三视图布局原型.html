@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>智能客服前端三视图布局原型</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --sidebar: #f8f9fa;
+      --card: #ffffff;
+      --secondary: #f1f3f5;
+      --border: #e4e4e7;
+      --card-border: #eceef2;
+      --fg: #18181b;
+      --muted: #71717a;
+      --primary: #2563eb;
+      --success: #16a34a;
+      --warning: #d97706;
+      --error: #dc2626;
+    }
+    html.dark {
+      --bg: #0c0c0e;
+      --sidebar: #131316;
+      --card: #18181b;
+      --secondary: #222227;
+      --border: #27272a;
+      --card-border: #222226;
+      --fg: #f4f4f5;
+      --muted: #a1a1aa;
+      --primary: #60a5fa;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --error: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      background: var(--sidebar);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      font-size: 12.5px;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+    code, pre, .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .shell {
+      max-width: 1220px;
+      height: calc(100vh - 40px);
+      min-height: 640px;
+      margin: 0 auto;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .hidden { display: none !important; }
+    .flex { display: flex; }
+    .flex-col { display: flex; flex-direction: column; }
+    .flex-1 { flex: 1; min-width: 0; min-height: 0; }
+    .between { display: flex; align-items: center; justify-content: space-between; }
+    .sidebar {
+      width: 264px;
+      flex-shrink: 0;
+      border-right: 1px solid var(--border);
+      background: var(--sidebar);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .topbar {
+      height: 44px;
+      padding: 0 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    button {
+      font: inherit;
+      font-size: 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--fg);
+      padding: 6px 11px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    button:hover { border-color: var(--fg); }
+    button.solid {
+      background: var(--fg);
+      color: var(--bg);
+      border-color: var(--fg);
+      font-weight: 500;
+    }
+    button.ghost {
+      border-color: transparent;
+      background: transparent;
+      color: var(--muted);
+      padding: 4px 8px;
+    }
+    button.ghost.on {
+      color: var(--fg);
+      font-weight: 600;
+    }
+    .seg-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 2px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--card-border);
+    }
+    .seg-bar button {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      padding: 4px 0;
+      border-radius: 6px;
+    }
+    .seg-bar button.on {
+      background: var(--card);
+      color: var(--fg);
+      border-color: var(--card-border);
+      font-weight: 500;
+    }
+    .list-item {
+      padding: 10px 11px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      margin-bottom: 5px;
+    }
+    .list-item:hover { background: var(--card); }
+    .list-item.on {
+      background: var(--card);
+      border-color: var(--border);
+    }
+    .dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      margin-right: 5px;
+    }
+    .card-box {
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      overflow: hidden;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    th, td {
+      padding: 10px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--card-border);
+    }
+    th {
+      background: var(--sidebar);
+      color: var(--muted);
+      font-weight: 500;
+      border-bottom: 1px solid var(--border);
+    }
+    .bottom-nav {
+      height: 46px;
+      border-top: 1px solid var(--border);
+      background: var(--sidebar);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      flex-shrink: 0;
+    }
+    .bottom-nav button {
+      border: none;
+      border-right: 1px solid var(--border);
+      border-radius: 0;
+      background: transparent;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 12.5px;
+    }
+    .bottom-nav button:last-child { border-right: none; }
+    .bottom-nav button.on {
+      background: var(--bg);
+      color: var(--fg);
+      font-weight: 600;
+      border-top: 2px solid var(--fg);
+    }
+    input[type="text"] {
+      font: inherit;
+      color: var(--fg);
+      background: transparent;
+      border: none;
+      outline: none;
+      width: 100%;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <!-- ==================== 视图 1：前端 ==================== -->
+    <div id="view-frontend" class="flex-1 flex">
+      <aside class="sidebar">
+        <div style="padding:12px;display:flex;flex-direction:column;gap:10px;flex:1;min-height:0;">
+          <button class="between" style="width:100%;padding:8px 12px;font-weight:500;">
+            <span>新建咨询对话</span><span>+</span>
+          </button>
+
+          <div class="seg-bar">
+            <button data-fe-side="sessions" class="fe-side-tab on">对话</button>
+            <button data-fe-side="orders" class="fe-side-tab">订单</button>
+            <button data-fe-side="tickets" class="fe-side-tab">工单</button>
+          </div>
+
+          <div id="fe-side-sessions" style="overflow-y:auto;flex:1;">
+            <div class="list-item on">
+              <div style="font-weight:500;">订单退款资格与办理</div>
+              <div style="color:var(--muted);margin-top:4px;">工单 TK-0518 待后台检验</div>
+            </div>
+            <div class="list-item">
+              <div style="font-weight:500;">稳健理财 A 赎回规则</div>
+              <div style="color:var(--muted);margin-top:4px;">7天内免赎回费，T+1到账</div>
+            </div>
+            <div class="list-item">
+              <div style="font-weight:500;">开户视频认证流程咨询</div>
+              <div style="color:var(--muted);margin-top:4px;">已解答 · 3 天前</div>
+            </div>
+          </div>
+
+          <div id="fe-side-orders" class="hidden" style="overflow-y:auto;flex:1;">
+            <div class="card-box" style="padding:10px;margin-bottom:8px;">
+              <div class="between mono" style="font-weight:600;"><span>ORD-2026-881</span><span>¥10,000</span></div>
+              <div style="color:var(--muted);margin:6px 0;">稳健理财 A · 购入第 5 天</div>
+              <div class="between" style="padding-top:6px;border-top:1px solid var(--card-border);">
+                <span style="color:var(--muted);">7天无理由期内</span>
+                <span id="btn-quote-order" style="color:var(--primary);cursor:pointer;font-weight:500;">带入对话</span>
+              </div>
+            </div>
+            <div class="card-box" style="padding:10px;">
+              <div class="between mono" style="font-weight:600;"><span>ORD-2026-612</span><span>¥50,000</span></div>
+              <div style="color:var(--muted);margin-top:6px;">季季盈债券 · 持有 42 天</div>
+            </div>
+          </div>
+
+          <div id="fe-side-tickets" class="hidden" style="overflow-y:auto;flex:1;">
+            <div class="card-box" style="padding:10px;">
+              <div class="between">
+                <span class="mono" style="font-weight:600;">TK-0518</span>
+                <span id="fe-side-tk-state" style="color:var(--muted);"><span class="dot" style="background:var(--warning);"></span>待后台检验</span>
+              </div>
+              <div style="color:var(--muted);margin-top:6px;">退款申请 (ORD-2026-881)</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="between" style="padding:10px 14px;border-top:1px solid var(--border);color:var(--muted);">
+          <span>客户: <code class="mono" style="color:var(--fg);">user_001</code></span>
+          <button id="btn-theme-1" style="padding:3px 8px;">深浅色</button>
+        </div>
+      </aside>
+
+      <main class="flex-1 flex-col">
+        <header class="topbar">
+          <div><strong style="font-size:13.5px;">订单退款资格与办理</strong> <span class="mono" style="color:var(--muted);margin-left:8px;">Session #881</span></div>
+          <button id="btn-toggle-kb">知识自助查询</button>
+        </header>
+
+        <div class="flex-1 flex">
+          <div style="flex:1;overflow-y:auto;padding:28px 24px;">
+            <div style="max-width:680px;margin:0 auto;display:flex;flex-direction:column;gap:22px;">
+              <div style="display:flex;justify-content:flex-end;">
+                <div style="max-width:440px;padding:11px 15px;border-radius:12px;background:var(--secondary);line-height:1.6;">
+                  帮我查一下刚买的那笔一万块订单几天了，按规则能退吗？能退的话帮我提交退款。
+                </div>
+              </div>
+
+              <div style="display:flex;flex-direction:column;gap:12px;">
+                <div>
+                  <span id="btn-toggle-thought" style="color:var(--muted);cursor:pointer;">
+                    ▸ 已完成 3 步核验（订单查询 · 混合检索 RRF 0.86 · 提交退款工单） <span id="fe-model-label" class="mono">· DeepSeek-V3</span>
+                  </span>
+                  <div id="thought-panel" class="hidden mono" style="margin-top:8px;padding-left:12px;border-left:1px solid var(--border);color:var(--muted);line-height:1.7;">
+                    <div>1. tool.order_query(user_id="user_001") → ORD-2026-881 (购入 5 天)</div>
+                    <div>2. tool.rag_hybrid_search("购买5天退款规则") → RRF 0.86 ≥ 阈值 0.65</div>
+                    <div>3. tool.create_refund_ticket(ORD-2026-881) → 触发 HITL 待后台人工检验</div>
+                  </div>
+                </div>
+
+                <div style="line-height:1.7;font-size:13.5px;">
+                  已为您核实：您名下的订单 <code class="mono" style="padding:2px 5px;border-radius:4px;border:1px solid var(--border);background:var(--sidebar);">ORD-2026-881</code> 购入时间为 5 天前，符合《售后服务规则》中“7 天内无理由原路退回”的条件。因涉及金额 ¥10,000，系统已为您创建退款工单并提交后台人工检验。
+                </div>
+
+                <div class="card-box">
+                  <div class="between" style="padding:10px 16px;border-bottom:1px solid var(--card-border);">
+                    <strong>售后退款工单回执</strong>
+                    <span style="color:var(--muted);"><span id="fe-card-dot" class="dot" style="background:var(--warning);"></span><span id="fe-card-status-text">等待后台人工检验 (HITL)</span></span>
+                  </div>
+                  <div class="grid-3" style="padding:12px 16px;">
+                    <div><div style="color:var(--muted);">工单编号</div><div class="mono" style="font-weight:600;margin-top:3px;">TK-0518</div></div>
+                    <div><div style="color:var(--muted);">关联订单 / 金额</div><div class="mono" style="font-weight:600;margin-top:3px;">ORD-2026-881 · ¥10,000</div></div>
+                    <div><div style="color:var(--muted);">预计时效</div><div style="font-weight:500;margin-top:3px;">检验通过后 3-5 工作日</div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="fe-kb-drawer" class="hidden" style="width:280px;border-left:1px solid var(--border);background:var(--sidebar);padding:14px;flex-shrink:0;">
+            <div class="between" style="margin-bottom:10px;">
+              <strong>知识库自助查询</strong>
+              <span id="btn-close-kb" style="color:var(--muted);cursor:pointer;">关闭</span>
+            </div>
+            <div class="card-box" style="padding:7px 10px;margin-bottom:10px;"><input type="text" readonly value="退款时限与手续费" /></div>
+            <div class="card-box" style="padding:10px;margin-bottom:8px;line-height:1.6;">
+              <div style="font-weight:600;margin-bottom:4px;">7天无理由退款细则</div>
+              <div style="color:var(--muted);">购买后7天内可申请全额原路退回；超7天需提交售后工单由后台审核。</div>
+            </div>
+            <div class="card-box" style="padding:10px;line-height:1.6;">
+              <div style="font-weight:600;margin-bottom:4px;">开户与风险测评有效期</div>
+              <div style="color:var(--muted);">完成身份证与视频认证约需15分钟，风险测评有效期为12个月。</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="padding:14px 24px;border-top:1px solid var(--card-border);">
+          <div class="card-box between" style="max-width:680px;margin:0 auto;padding:6px 8px 6px 14px;">
+            <input id="fe-input" type="text" placeholder="输入问题，支持上下文指代、查订单或发起投诉退款..." />
+            <button class="solid" style="flex-shrink:0;">发送</button>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- ==================== 视图 2：后台 ==================== -->
+    <div id="view-backend" class="hidden flex-1 flex">
+      <aside class="sidebar">
+        <div style="padding:12px;flex:1;overflow-y:auto;">
+          <div class="between" style="padding-bottom:8px;margin-bottom:8px;border-bottom:1px solid var(--card-border);">
+            <strong>工作队列</strong>
+            <span style="color:var(--muted);">待办 3 · 已结 12</span>
+          </div>
+          <div data-case="hitl" class="be-case-item list-item on">
+            <div class="between"><span class="mono" style="font-weight:600;">user_001</span><span style="color:var(--muted);"><span class="dot" style="background:var(--warning);"></span>人工检验</span></div>
+            <div style="color:var(--muted);margin-top:4px;">TK-0518 · 退款 ¥10,000 待批</div>
+          </div>
+          <div data-case="handoff" class="be-case-item list-item">
+            <div class="between"><span class="mono" style="font-weight:600;">user_019</span><span style="color:var(--muted);"><span class="dot" style="background:var(--error);"></span>敏感接管</span></div>
+            <div style="color:var(--muted);margin-top:4px;">账户异常登录紧急申诉</div>
+          </div>
+          <div data-case="ticket" class="be-case-item list-item">
+            <div class="between"><span class="mono" style="font-weight:600;">user_042</span><span style="color:var(--muted);"><span class="dot" style="background:var(--primary);"></span>投诉工单</span></div>
+            <div style="color:var(--muted);margin-top:4px;">TK-0515 · 超7天赎回争议投诉</div>
+          </div>
+        </div>
+
+        <div style="padding:12px;border-top:1px solid var(--border);">
+          <button id="btn-open-rag-mgr" style="width:100%;text-align:left;padding:10px 12px;">
+            <div class="between"><strong>RAG 文档与策略管理</strong><span>▸</span></div>
+            <div style="color:var(--muted);margin-top:3px;">知识文档 · 长期记忆 · 系统指令</div>
+          </button>
+        </div>
+      </aside>
+
+      <!-- 右栏模式 A：上 回答/检验 + 下 RAG 透视栏 -->
+      <main id="be-main-workspace" class="flex-1 flex-col">
+        <div class="flex-1 flex-col">
+          <header class="topbar">
+            <div>
+              <strong id="be-case-title" style="font-size:13.5px;">user_001 · 退款工单 TK-0518</strong>
+              <span id="be-case-tag" style="margin-left:10px;padding:2px 8px;border-radius:4px;background:var(--secondary);color:var(--muted);">Human-in-the-loop 挂起</span>
+            </div>
+            <div><span style="color:var(--muted);">状态：</span><strong id="be-tk-pill">待人工检验</strong></div>
+          </header>
+
+          <div style="flex:1;overflow-y:auto;padding:20px 24px;display:flex;flex-direction:column;gap:16px;">
+            <div>
+              <div style="color:var(--muted);margin-bottom:6px;">客户原始诉求</div>
+              <div style="padding:12px 14px;border-radius:8px;background:var(--sidebar);border:1px solid var(--card-border);">
+                “帮我查一下刚买的那笔一万块订单几天了，按规则能退吗？能退的话帮我提交退款。”
+              </div>
+            </div>
+
+            <div id="be-hitl-box" class="card-box">
+              <div class="between" style="padding:10px 16px;border-bottom:1px solid var(--card-border);">
+                <strong>工具统一执行件 · 人工检验请求</strong>
+                <span class="mono" style="color:var(--muted);">MCP Tool: execute_refund</span>
+              </div>
+              <div style="padding:16px;">
+                <div class="grid-3" style="margin-bottom:14px;">
+                  <div><div style="color:var(--muted);">目标订单</div><div class="mono" style="font-weight:600;margin-top:3px;">ORD-2026-881</div></div>
+                  <div><div style="color:var(--muted);">退款金额</div><div class="mono" style="font-weight:600;margin-top:3px;">¥10,000.00</div></div>
+                  <div><div style="color:var(--muted);">安全与幂等校验</div><div class="mono" style="margin-top:3px;">user_001 归属一致 · 幂等键已锁</div></div>
+                </div>
+                <div class="between" style="padding-top:12px;border-top:1px solid var(--card-border);">
+                  <span id="be-approve-hint" style="color:var(--muted);">批准后将继续执行 ReAct 回复并同步更新前端工单状态</span>
+                  <div style="display:flex;gap:8px;">
+                    <button id="btn-be-reject">驳回并转人工对话</button>
+                    <button id="btn-be-approve" class="solid">批准执行</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div style="padding:10px 24px;border-top:1px solid var(--card-border);display:flex;gap:8px;">
+            <div class="card-box" style="flex:1;padding:6px 12px;"><input type="text" placeholder="人工客服介入回复客户（发送后自动接管当前会话）..." /></div>
+            <button>发送回复</button>
+          </div>
+        </div>
+
+        <!-- 底部 RAG 横栏 -->
+        <section style="border-top:1px solid var(--border);background:var(--sidebar);flex-shrink:0;">
+          <div class="between" style="height:36px;padding:0 20px;border-bottom:1px solid var(--card-border);">
+            <div id="be-drawer-tabs" style="display:flex;gap:12px;">
+              <button data-dtab="rag" class="ghost on">本轮命中 RAG 片段 (1)</button>
+              <button data-dtab="mem" class="ghost">客户长期记忆 (2)</button>
+              <button data-dtab="ctx" class="ghost">上下文压缩摘要</button>
+            </div>
+            <span class="mono" style="color:var(--muted);">Vector 0.89 · BM25 0.81 · RRF 0.86 (阈值 0.65)</span>
+          </div>
+          <div style="padding:12px 20px;height:86px;overflow-y:auto;color:var(--muted);line-height:1.6;">
+            <div id="dtab-rag">
+              <strong class="mono" style="color:var(--fg);">[refund_policy.md #02]</strong>
+              用户在购买后 7 天内可申请无理由退款，超过 7 天需提供合理原因并创建售后工单。审核通过后退款将在 3-5 个工作日原路退回。
+            </div>
+            <div id="dtab-mem" class="hidden">
+              <div>· <strong style="color:var(--fg);">风险偏好：</strong>稳健型客户，历史仅购买 R2 级及以下产品（大模型异步提取）</div>
+              <div>· <strong style="color:var(--fg);">服务记录：</strong>近 12 个月无异常退单与投诉记录</div>
+            </div>
+            <div id="dtab-ctx" class="hidden">
+              滑动窗口保留最近 6 轮原文；更早 14 轮历史已自动压缩为 120 字摘要，节省 Prompt 上下文 41%。
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- 右栏模式 B：RAG文档、长期记忆与系统指令管理 -->
+      <main id="be-rag-manager" class="hidden flex-1 flex-col">
+        <header class="topbar">
+          <div id="mgr-subtabs" style="display:flex;gap:12px;">
+            <button data-mtab="docs" class="ghost on">RAG 文档与阈值</button>
+            <button data-mtab="ltm" class="ghost">长期记忆库（增删改）</button>
+            <button data-mtab="prompts" class="ghost">分意图系统指令</button>
+          </div>
+          <button id="btn-close-rag-mgr">返回工作队列</button>
+        </header>
+
+        <div id="mtab-docs" style="padding:22px;overflow-y:auto;flex:1;">
+          <div class="between" style="padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid var(--card-border);">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <strong>有效检索分数阈值（低于阈值不上传大模型）：</strong>
+              <input id="th-slider" type="range" min="0.40" max="0.90" step="0.05" value="0.65" />
+              <span id="th-val" class="mono" style="font-weight:600;">0.65</span>
+            </div>
+            <button class="solid">上传并切分新文档</button>
+          </div>
+          <div class="card-box">
+            <table>
+              <thead><tr><th>文档名称</th><th>分块数</th><th>双路索引 (向量 + BM25)</th><th>操作</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">refund_policy.md</td><td>12</td><td>已同步</td><td style="color:var(--muted);">重切分 · 删除</td></tr>
+                <tr><td class="mono">wealth_product_faq.pdf</td><td>38</td><td>已同步</td><td style="color:var(--muted);">重切分 · 删除</td></tr>
+                <tr><td class="mono">account_opening_guide.md</td><td>9</td><td>已同步</td><td style="color:var(--muted);">重切分 · 删除</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="mtab-ltm" class="hidden" style="padding:22px;overflow-y:auto;flex:1;">
+          <div style="color:var(--muted);margin-bottom:12px;">由回复后异步任务自动提取入库，支持后台人工修改或删除：</div>
+          <div class="card-box">
+            <table>
+              <thead><tr><th>客户 ID</th><th>提取的长期记忆内容</th><th>管理</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">user_001</td><td>偏好稳健低风险理财，不接受锁定期超过 12 个月的产品</td><td style="color:var(--muted);">编辑 · 删除</td></tr>
+                <tr><td class="mono">user_019</td><td>曾于 2026-12 反映异地登录提醒问题，列为高关注安全账户</td><td style="color:var(--muted);">编辑 · 删除</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="mtab-prompts" class="hidden" style="padding:22px;overflow-y:auto;flex:1;">
+          <div class="card-box" style="padding:16px;line-height:1.7;">
+            <strong>意图模板：售后退款与投诉办理 (after_sales_ticket)</strong>
+            <div class="mono" style="color:var(--muted);margin-top:8px;">
+              先调用 order_query 核实订单购入天数，再调用 rag_search 核对退款条款；满足条件则发起工单，大额操作交由工具执行件触发人工检验，严禁越权口头承诺额外赔付。
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- ==================== 视图 3：监控 ==================== -->
+    <div id="view-monitor" class="hidden flex-1 flex-col">
+      <div class="grid-4" style="border-bottom:1px solid var(--border);background:var(--sidebar);">
+        <div class="between" style="padding:12px 18px;border-right:1px solid var(--border);">
+          <div>
+            <div style="color:var(--muted);">模型网关状态</div>
+            <div style="font-weight:600;margin-top:4px;"><span id="mon-dot" class="dot" style="background:var(--success);"></span><span id="mon-gw-text">Tier-1 主模型正常</span></div>
+          </div>
+          <button id="btn-sim-fallback">模拟故障降级</button>
+        </div>
+        <div style="padding:12px 18px;border-right:1px solid var(--border);">
+          <div style="color:var(--muted);">P95 端到端耗时</div>
+          <div class="mono" style="font-size:14px;font-weight:600;margin-top:4px;">1,420 ms</div>
+        </div>
+        <div style="padding:12px 18px;border-right:1px solid var(--border);">
+          <div style="color:var(--muted);">混合检索有效率 / 阈值截断</div>
+          <div class="mono" style="font-size:14px;font-weight:600;margin-top:4px;">88.5% / 11.5%</div>
+        </div>
+        <div style="padding:12px 18px;">
+          <div style="color:var(--muted);">两段式上下文节省 Token</div>
+          <div class="mono" style="font-size:14px;font-weight:600;margin-top:4px;">-43.2%</div>
+        </div>
+      </div>
+
+      <div class="flex-1 flex">
+        <div style="width:280px;border-right:1px solid var(--border);overflow-y:auto;padding:10px;">
+          <div style="color:var(--muted);padding:4px 8px 8px;font-weight:500;">最近请求链路 (Traces)</div>
+          <div data-tr="refund" class="tr-row list-item on">
+            <div class="between mono"><strong>trace_9f3a81</strong><span>1,420 ms</span></div>
+            <div style="color:var(--muted);margin-top:4px;">复合查单退款 · ReAct + HITL</div>
+          </div>
+          <div data-tr="rag" class="tr-row list-item">
+            <div class="between mono"><strong>trace_8c1204</strong><span>640 ms</span></div>
+            <div style="color:var(--muted);margin-top:4px;">纯知识咨询 · 混合RAG快车道</div>
+          </div>
+          <div data-tr="cutoff" class="tr-row list-item">
+            <div class="between mono"><strong>trace_7d091b</strong><span>390 ms</span></div>
+            <div style="color:var(--muted);margin-top:4px;">低于检索阈值 · 截断拒答兜底</div>
+          </div>
+        </div>
+
+        <div class="flex-1 flex-col">
+          <div class="between mono" style="height:36px;padding:0 22px;border-bottom:1px solid var(--card-border);color:var(--muted);">
+            <span>SPAN WATERFALL (点击任意行查看节点输入输出)</span>
+            <span>0ms ──────── 500ms ──────── 1000ms ──────── 1500ms</span>
+          </div>
+          <div id="span-list" class="mono" style="flex:1;overflow-y:auto;padding:10px 22px;"></div>
+          <div style="height:146px;border-top:1px solid var(--border);background:var(--sidebar);padding:12px 22px;overflow-y:auto;">
+            <div class="between" style="margin-bottom:6px;">
+              <strong id="sp-detail-title"></strong>
+              <span id="sp-detail-meta" class="mono" style="color:var(--muted);"></span>
+            </div>
+            <pre id="sp-detail-json" style="margin:0;color:var(--muted);font-size:11.5px;line-height:1.5;white-space:pre-wrap;"></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 底部三栏全局导航 -->
+    <nav class="bottom-nav">
+      <button data-nav="frontend" class="g-nav on"><span>前端</span><span style="font-weight:400;opacity:0.75;">对话 · 订单 · 知识</span></button>
+      <button data-nav="backend" class="g-nav"><span>后台</span><span style="font-weight:400;opacity:0.75;">工单 · 人工检验 · RAG管理</span></button>
+      <button data-nav="monitor" class="g-nav"><span>监控</span><span style="font-weight:400;opacity:0.75;">全链路追踪 · 模型降级</span></button>
+    </nav>
+  </div>
+
+  <script>
+    let currentNav = "frontend", fallbackOn = false, currentTrace = "refund", selectedSpanIdx = 3;
+
+    const TRACE_DATA = {
+      refund: () => [
+        { name: "01. context.pre_stage", dur: "12 ms", left: "0%", w: "4%", model: "in-memory", json: '{"sliding_window_turns": 6, "compressed_summary_tokens": 118, "injected_user_id": "user_001"}' },
+        { name: "02. router.structured_intent", dur: "228 ms", left: "4%", w: "16%", model: "Qwen-Turbo (Tier-Small)", json: '{"intent": "after_sales_refund", "need_tools": true, "sensitive": false}' },
+        { name: "03. context.post_stage", dur: "16 ms", left: "20%", w: "4%", model: "dynamic-loader", json: '{"system_prompt": "after_sales_ticket", "loaded_mcp_tools": ["order_query", "rag_search", "execute_refund"]}' },
+        fallbackOn
+          ? { name: "04. react.plan_and_call [FALLBACK]", dur: "780 ms", left: "24%", w: "46%", warn: true, model: "DeepSeek-V3 (429) → Qwen-Plus", json: '{"primary_error": "HTTP 429 RateLimit", "circuit_breaker": "switched_to_tier2", "fallback_model": "Qwen-Plus"}' }
+          : { name: "04. react.plan_and_call", dur: "630 ms", left: "24%", w: "38%", model: "DeepSeek-V3 (Tier-1)", json: '{"steps": 2, "order_days": 5, "rag_tool_rrf_score": 0.86, "threshold": 0.65}' },
+        { name: "05. executor.unified_middleware", dur: "34 ms", left: "63%", w: "7%", model: "retry+idempotency+HITL", json: '{"schema_valid": true, "retry_count": 0, "idempotency_key": "idem_881_rf", "hitl_suspended": true}' },
+        { name: "06. evaluator.result_judge", dur: "250 ms", left: "70%", w: "18%", model: fallbackOn ? "Qwen-Plus" : "DeepSeek-V3", json: '{"attempt": "1/3", "passed": true, "pii_leak": false}' },
+        { name: "07. async.memory_extraction", dur: "0 ms (async)", left: "89%", w: "9%", model: "background-worker", json: '{"non_blocking": true, "short_term_persisted": true}' }
+      ],
+      rag: () => [
+        { name: "01. context.pre_stage", dur: "9 ms", left: "0%", w: "5%", model: "in-memory", json: '{"sliding_window_turns": 2}' },
+        { name: "02. router.structured_intent", dur: "195 ms", left: "5%", w: "28%", model: "Qwen-Turbo", json: '{"intent": "knowledge_qa", "need_tools": false}' },
+        { name: "04A. rag.hybrid_rrf_pipeline", dur: "146 ms", left: "33%", w: "22%", model: "Vector + BM25 + RRF", json: '{"vector_top1": 0.91, "bm25_top1": 0.84, "rrf_score": 0.89, "passed_threshold": true}' },
+        { name: "07. response.direct_answer", dur: "290 ms", left: "55%", w: "42%", model: fallbackOn ? "Qwen-Plus" : "DeepSeek-V3", json: '{"streamed": true, "citations": ["wealth_product_faq.pdf#14"]}' }
+      ],
+      cutoff: () => [
+        { name: "01. context.pre_stage", dur: "8 ms", left: "0%", w: "5%", model: "in-memory", json: '{"sliding_window_turns": 1}' },
+        { name: "02. router.structured_intent", dur: "210 ms", left: "5%", w: "52%", model: "Qwen-Turbo", json: '{"intent": "knowledge_qa", "need_tools": false}' },
+        { name: "04A. rag.threshold_cutoff", dur: "172 ms", left: "57%", w: "40%", warn: true, model: "Threshold Gate (< 0.65)", json: '{"rrf_score": 0.38, "threshold": 0.65, "uploaded_to_llm": false, "action": "safe_refusal_and_offer_human"}' }
+      ]
+    };
+
+    document.querySelectorAll(".g-nav").forEach(b => {
+      b.onclick = () => {
+        currentNav = b.dataset.nav;
+        ["frontend", "backend", "monitor"].forEach(v => document.getElementById("view-" + v).classList.toggle("hidden", v !== currentNav));
+        document.querySelectorAll(".g-nav").forEach(x => x.classList.toggle("on", x === b));
+      };
+    });
+
+    document.querySelectorAll(".fe-side-tab").forEach(b => {
+      b.onclick = () => {
+        const s = b.dataset.feSide;
+        ["sessions", "orders", "tickets"].forEach(k => document.getElementById("fe-side-" + k).classList.toggle("hidden", k !== s));
+        document.querySelectorAll(".fe-side-tab").forEach(x => x.classList.toggle("on", x === b));
+      };
+    });
+
+    document.getElementById("btn-quote-order").onclick = () => {
+      document.getElementById("fe-input").value = "咨询订单 ORD-2026-881：";
+      document.getElementById("fe-input").focus();
+    };
+    document.getElementById("btn-toggle-thought").onclick = () => document.getElementById("thought-panel").classList.toggle("hidden");
+    document.getElementById("btn-toggle-kb").onclick = () => document.getElementById("fe-kb-drawer").classList.toggle("hidden");
+    document.getElementById("btn-close-kb").onclick = () => document.getElementById("fe-kb-drawer").classList.add("hidden");
+    document.getElementById("btn-theme-1").onclick = () => document.documentElement.classList.toggle("dark");
+
+    const openRagMgr = show => {
+      document.getElementById("be-main-workspace").classList.toggle("hidden", show);
+      document.getElementById("be-rag-manager").classList.toggle("hidden", !show);
+    };
+    document.getElementById("btn-open-rag-mgr").onclick = () => openRagMgr(true);
+    document.getElementById("btn-close-rag-mgr").onclick = () => openRagMgr(false);
+
+    const CASE_INFO = {
+      hitl: { title: "user_001 · 退款工单 TK-0518", tag: "Human-in-the-loop 挂起", showHitl: true },
+      handoff: { title: "user_019 · 账户异常紧急申诉", tag: "敏感识别前置转人工", showHitl: false },
+      ticket: { title: "user_042 · 超期赎回争议投诉 TK-0515", tag: "后台工单流转中", showHitl: false }
+    };
+    document.querySelectorAll(".be-case-item").forEach(item => {
+      item.onclick = () => {
+        openRagMgr(false);
+        document.querySelectorAll(".be-case-item").forEach(x => x.classList.toggle("on", x === item));
+        const info = CASE_INFO[item.dataset.case];
+        document.getElementById("be-case-title").textContent = info.title;
+        document.getElementById("be-case-tag").textContent = info.tag;
+        document.getElementById("be-hitl-box").classList.toggle("hidden", !info.showHitl);
+      };
+    });
+
+    document.querySelectorAll("#be-drawer-tabs button").forEach(btn => {
+      btn.onclick = () => {
+        ["rag", "mem", "ctx"].forEach(k => document.getElementById("dtab-" + k).classList.toggle("hidden", k !== btn.dataset.dtab));
+        document.querySelectorAll("#be-drawer-tabs button").forEach(x => x.classList.toggle("on", x === btn));
+      };
+    });
+    document.querySelectorAll("#mgr-subtabs button").forEach(btn => {
+      btn.onclick = () => {
+        ["docs", "ltm", "prompts"].forEach(k => document.getElementById("mtab-" + k).classList.toggle("hidden", k !== btn.dataset.mtab));
+        document.querySelectorAll("#mgr-subtabs button").forEach(x => x.classList.toggle("on", x === btn));
+      };
+    });
+    document.getElementById("th-slider").oninput = e => { document.getElementById("th-val").textContent = Number(e.target.value).toFixed(2); };
+
+    document.getElementById("btn-be-approve").onclick = () => {
+      document.getElementById("be-tk-pill").textContent = "已批准 · 退款执行中";
+      document.getElementById("be-approve-hint").textContent = "已批准放行，前端客户单据状态已实时同步。";
+      document.getElementById("fe-card-dot").style.background = "var(--success)";
+      document.getElementById("fe-card-status-text").textContent = "后台检验已通过 · 退款处理中";
+      document.getElementById("fe-side-tk-state").innerHTML = '<span class="dot" style="background:var(--success);"></span>退款处理中';
+    };
+    document.getElementById("btn-be-reject").onclick = () => {
+      document.getElementById("be-tk-pill").textContent = "已驳回 · 人工对话接管";
+      document.getElementById("fe-card-status-text").textContent = "已转交人工专员跟进";
+    };
+
+    function renderMonitor() {
+      const spans = TRACE_DATA[currentTrace]();
+      if (selectedSpanIdx >= spans.length) selectedSpanIdx = 0;
+      document.getElementById("span-list").innerHTML = spans.map((s, i) => `
+        <div data-sidx="${i}" class="span-item" style="display:grid;grid-template-columns:5fr 5fr 2fr;align-items:center;gap:12px;padding:9px 8px;border-radius:6px;cursor:pointer;background:${i === selectedSpanIdx ? 'var(--sidebar)' : 'transparent'};">
+          <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:${s.warn ? 'var(--warning)' : 'var(--fg)'};font-weight:${s.warn ? '600' : '400'};">${s.name}</div>
+          <div style="height:8px;border-radius:99px;background:var(--secondary);overflow:hidden;">
+            <div style="height:100%;border-radius:99px;margin-left:${s.left};width:${s.w};background:${s.warn ? 'var(--warning)' : 'var(--fg)'};"></div>
+          </div>
+          <div style="text-align:right;color:var(--muted);">${s.dur}</div>
+        </div>
+      `).join("");
+      document.querySelectorAll(".span-item").forEach(el => {
+        el.onclick = () => { selectedSpanIdx = Number(el.dataset.sidx); renderMonitor(); };
+      });
+      const cur = spans[selectedSpanIdx];
+      document.getElementById("sp-detail-title").textContent = cur.name;
+      document.getElementById("sp-detail-meta").textContent = `${cur.model} · ${cur.dur}`;
+      document.getElementById("sp-detail-json").textContent = JSON.stringify(JSON.parse(cur.json), null, 2);
+    }
+
+    document.querySelectorAll(".tr-row").forEach(row => {
+      row.onclick = () => {
+        currentTrace = row.dataset.tr;
+        selectedSpanIdx = 0;
+        document.querySelectorAll(".tr-row").forEach(r => r.classList.toggle("on", r === row));
+        renderMonitor();
+      };
+    });
+
+    document.getElementById("btn-sim-fallback").onclick = e => {
+      fallbackOn = !fallbackOn;
+      document.getElementById("mon-dot").style.background = fallbackOn ? "var(--warning)" : "var(--success)";
+      document.getElementById("mon-gw-text").textContent = fallbackOn ? "已熔断降级 → Qwen-Plus" : "Tier-1 主模型正常";
+      document.getElementById("fe-model-label").textContent = fallbackOn ? "· Qwen-Plus (Fallback)" : "· DeepSeek-V3";
+      e.currentTarget.textContent = fallbackOn ? "恢复主模型" : "模拟故障降级";
+      renderMonitor();
+    };
+
+    renderMonitor();
+  </script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "name": "cs-agent-frontend",
+  "private": true,
+  "version": "0.1.0",
+  "description": "智能客服一体化三视图前端（前端客户区 / 后台坐席与RAG管理 / 全链路监控）",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview"
+  }
+}

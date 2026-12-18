@@ -1,0 +1,17 @@
+# 模块化单体开发环境编排模板（PostgreSQL + pgvector / Backend / Frontend）
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: cs-agent-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-cs_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cs_password}
+      POSTGRES_DB: ${POSTGRES_DB:-cs_agent}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  # backend 与 frontend 容器待具体代码实现后启用
+volumes:
+  pgdata:
